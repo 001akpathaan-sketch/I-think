@@ -1,8 +1,9 @@
 dependencies {
     implementation("com.google.android.gms:play-services-location:21.0.1")
     implementation("androidx.activity:activity-ktx:1.8.2")  // For Activity Result API
-    // ... other defaults}
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    // ... other defaults
+}
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
 <uses-permission android:name="android.permission.CAMERA" />  <!-- Optional, for gallery-related photo capture -->
@@ -72,6 +73,7 @@ class MainActivity : AppCompatActivity() {
         stopTrackingButton.setOnClickListener {
             stopLocationTracking()
         }
+
         setupLocationCallback()
     }
 
@@ -83,4 +85,44 @@ class MainActivity : AppCompatActivity() {
         if (ungrantedPermissions.isEmpty()) {
             startLocationTracking()
         } else {
-            requestPermissionLauncher.launch(ungrantedPermissiono
+            requestPermissionLauncher.launch(ungrantedPermissions)
+        }
+    }
+
+    private fun setupLocationCallback() {
+        locationCallback = object : LocationCallback() {
+            override fun onLocationResult(locationResult: LocationResult) {
+                locationResult.lastLocation?.let { location ->
+                    val lat = location.latitude
+                    val lng = location.longitude
+                    locationTextView.text = "Current Location:\nLatitude: $lat\nLongitude: $lng"
+                    // Here, you could save to gallery or log for tracking
+                }
+            }
+        }
+    }
+
+    private fun startLocationTracking() {
+        val locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 10000)  // Update every 10s
+            .setWaitForAccurateLocation(false)
+            .build()
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            fusedLocationClient.requestLocationUpdates(locationRequest, locationCallback, null)
+            startTrackingButton.isEnabled = false
+            stopTrackingButton.isEnabled = true
+        }
+    }
+
+    private fun stopLocationTracking() {
+        fusedLocationClient.removeLocationUpdates(locationCallback)
+        locationTextView.text = "Tracking stopped."
+        startTrackingButton.isEnabled = true
+        stopTrackingButton.isEnabled = false
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        stopLocationTracking()
+    }
+}
